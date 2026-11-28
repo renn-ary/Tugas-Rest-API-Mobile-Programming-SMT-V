@@ -1,3 +1,4 @@
+
 package com.example.perpusapp.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
@@ -12,11 +13,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -32,9 +33,9 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import com.example.perpusapp.core.routes.AppRoutes
+import com.example.perpusapp.ui.books.BooksScreen
 import com.example.perpusapp.viewmodels.AuthViewModel
 import com.example.perpusapp.viewmodels.BookViewModel
-import com.example.perpusapp.ui.books.BooksScreen
 
 @Composable
 fun AppNavHost(
@@ -99,6 +100,20 @@ fun AppNavHost(
                 }
             )
         }
+
+        composable(AppRoutes.BOOKS) {
+            BooksScreen(
+                authViewModel = authViewModel,
+                bookViewModel = bookViewModel,
+                onLogout = {
+                    navController.navigate(AppRoutes.LOGIN) {
+                        popUpTo(AppRoutes.BOOKS) {
+                            inclusive = true
+                        }
+                    }
+                }
+            )
+        }
     }
 }
 
@@ -109,12 +124,12 @@ fun SplashScreen(
     onBooks: () -> Unit
 ) {
     LaunchedEffect(Unit) {
-        val loggedIn = authViewModel.restoreSession()
-
-        if (loggedIn) {
-            onBooks()
-        } else {
-            onLogin()
+        authViewModel.restoreSession { user ->
+            if (user != null) {
+                onBooks()
+            } else {
+                onLogin()
+            }
         }
     }
 
@@ -145,7 +160,10 @@ fun LoginScreen(
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
 
-    AuthPage(title = "Masuk", error = auth.error) {
+    AuthPage(
+        title = "Masuk",
+        error = auth.error
+    ) {
         OutlinedTextField(
             value = email,
             onValueChange = {
@@ -159,7 +177,10 @@ fun LoginScreen(
         )
 
         auth.fieldErrors["email"]?.let {
-            Text(it, color = MaterialTheme.colorScheme.error)
+            Text(
+                text = it,
+                color = MaterialTheme.colorScheme.error
+            )
         }
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -178,15 +199,21 @@ fun LoginScreen(
         )
 
         auth.fieldErrors["password"]?.let {
-            Text(it, color = MaterialTheme.colorScheme.error)
+            Text(
+                text = it,
+                color = MaterialTheme.colorScheme.error
+            )
         }
 
         Spacer(modifier = Modifier.height(20.dp))
 
         Button(
             onClick = {
-                authViewModel.login(email.trim(), password) { success ->
-                    if (success) onSuccess()
+                authViewModel.login(
+                    email.trim(),
+                    password
+                ) {
+                    onSuccess()
                 }
             },
             modifier = Modifier.fillMaxWidth(),
@@ -221,7 +248,10 @@ fun RegisterScreen(
     var password by remember { mutableStateOf("") }
     var confirmation by remember { mutableStateOf("") }
 
-    AuthPage(title = "Daftar Akun", error = auth.error) {
+    AuthPage(
+        title = "Daftar Akun",
+        error = auth.error
+    ) {
         OutlinedTextField(
             value = name,
             onValueChange = {
@@ -230,11 +260,15 @@ fun RegisterScreen(
             },
             modifier = Modifier.fillMaxWidth(),
             label = { Text("Nama") },
-            singleLine = true
+            singleLine = true,
+            isError = auth.fieldErrors.containsKey("name")
         )
 
         auth.fieldErrors["name"]?.let {
-            Text(it, color = MaterialTheme.colorScheme.error)
+            Text(
+                text = it,
+                color = MaterialTheme.colorScheme.error
+            )
         }
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -247,11 +281,15 @@ fun RegisterScreen(
             },
             modifier = Modifier.fillMaxWidth(),
             label = { Text("Email") },
-            singleLine = true
+            singleLine = true,
+            isError = auth.fieldErrors.containsKey("email")
         )
 
         auth.fieldErrors["email"]?.let {
-            Text(it, color = MaterialTheme.colorScheme.error)
+            Text(
+                text = it,
+                color = MaterialTheme.colorScheme.error
+            )
         }
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -265,18 +303,24 @@ fun RegisterScreen(
             modifier = Modifier.fillMaxWidth(),
             label = { Text("Password") },
             visualTransformation = PasswordVisualTransformation(),
-            singleLine = true
+            singleLine = true,
+            isError = auth.fieldErrors.containsKey("password")
         )
 
         auth.fieldErrors["password"]?.let {
-            Text(it, color = MaterialTheme.colorScheme.error)
+            Text(
+                text = it,
+                color = MaterialTheme.colorScheme.error
+            )
         }
 
         Spacer(modifier = Modifier.height(12.dp))
 
         OutlinedTextField(
             value = confirmation,
-            onValueChange = { confirmation = it },
+            onValueChange = {
+                confirmation = it
+            },
             modifier = Modifier.fillMaxWidth(),
             label = { Text("Konfirmasi Password") },
             visualTransformation = PasswordVisualTransformation(),
@@ -296,8 +340,8 @@ fun RegisterScreen(
                     email.trim(),
                     password,
                     confirmation
-                ) { success ->
-                    if (success) onSuccess()
+                ) {
+                    onSuccess()
                 }
             },
             modifier = Modifier.fillMaxWidth(),
@@ -394,14 +438,18 @@ fun BooksScreen(
             ) {
                 OutlinedTextField(
                     value = search,
-                    onValueChange = { search = it },
+                    onValueChange = {
+                        search = it
+                    },
                     modifier = Modifier.weight(1f),
                     label = { Text("Cari buku") },
                     singleLine = true
                 )
 
                 Button(
-                    onClick = { bookViewModel.load(search) },
+                    onClick = {
+                        bookViewModel.load(search)
+                    },
                     modifier = Modifier.padding(start = 8.dp)
                 ) {
                     Text("Cari")
@@ -450,7 +498,9 @@ fun BooksScreen(
                     if (bookState.hasMore) {
                         item {
                             Button(
-                                onClick = { bookViewModel.loadMore() },
+                                onClick = {
+                                    bookViewModel.loadMore()
+                                },
                                 modifier = Modifier.fillMaxWidth(),
                                 enabled = !bookState.loadingMore
                             ) {

@@ -1,73 +1,167 @@
-package com.example.perpusapp.repositories
+package com.example.perpusapp.viewmodels
 
-import com.example.perpusapp.core.constants.ApiConstants
-import com.example.perpusapp.models.BookModel
-import com.example.perpusapp.models.BookPage
-import com.example.perpusapp.services.ApiService
-import com.google.gson.JsonObject
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.perpusapp.core.network.ApiException
+import com.example.perpusapp.models.UserModel
+import com.example.perpusapp.repositories.AuthRepository
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
-class BookRepository(
-    private val api: ApiService
-) {
+data class AuthState(
+    val user: UserModel? = null,
+    val loading: Boolean = false,
+    val error: String? = null,
+    val fieldErrors: Map<String, String> = emptyMap()
+)
 
-    suspend fun getBooks(
-        search: String? = null,
-        page: Int = 1
-    ): BookPage {
-        val params = mutableMapOf(
-            "page" to page.toString(),
-            "per_page" to ApiConstants.PER_PAGE.toString()
+class AuthViewModel(
+    private val authRepository: AuthRepository
+) : ViewModel() {
+
+    private val _state = MutableStateFlow(AuthState())
+    val state: StateFlow<AuthState> = _state.asStateFlow()
+
+    fun clearError() {
+        _state.value = _state.value.copy(
+            error = null,
+            fieldErrors = emptyMap()
         )
+    }
 
-        if (!search.isNullOrBlank()) {
-            params["search"] = search
+    fun restoreSession(
+        onComplete: ((UserModel?) -> Unit)? = null
+    ) {
+        viewModelScope.launch {
+            _state.value = _state.value.copy(
+                loading = true,
+                error = null
+            )
+
+            try {
+                val user = authRepository.restoreSession()
+
+                _state.value = _state.value.copy(
+                    user = user,
+                    loading = false
+                )
+
+                onComplete?.invoke(user)
+            } catch (error: Throwable) {
+                val apiError = ApiException.from(error)
+
+                _state.value = _state.value.copy(
+                    user = null,
+                    loading = false,
+                    error = apiError.message,
+                    fieldErrors = apiError.fieldErrors
+                )
+
+                onComplete?.invoke(null)
+            }
         }
-
-        val response = api.get(
-            path = ApiConstants.BOOKS,
-            params = params
-        )
-
-        val json = response.body()?.asJsonObject
-            ?: throw IllegalStateException("Respons daftar buku kosong.")
-
-        return BookPage.fromJson(json)
     }
 
-    suspend fun createBook(
-        payload: Map<String, Any?>
-    ): BookModel {
-        val response = api.post(
-            ApiConstants.BOOKS,
-            payload
-        )
+    fun login(
+        email: String,
+        password: String,
+        onSuccess: ((UserModel) -> Unit)? = null
+    ) {
+        viewModelScope.launch {
+            _state.value = _state.value.copy(
+                loading = true,
+                error = null,
+                fieldErrors = emptyMap()
+            )
 
-        val body = response.body()?.asJsonObject
-            ?: throw IllegalStateException("Respons tambah buku kosong.")
+            try {
+                val user = authRepository.login(
+                    email = email,
+                    password = password
+                )
 
-        return BookModel.fromJson(
-            body.getAsJsonObject("data")
-        )
+                _state.value = _state.value.copy(
+                    user = user,
+                    loading = false,
+                    error = null,
+                    fieldErrors = emptyMap()
+                )
+
+                onSuccess?.invoke(user)
+            } catch (error: Throwable) {
+                val apiError = ApiException.from(error)
+
+                _state.value = _state.value.copy(
+                    loading = false,
+                    error = apiError.message,
+                    fieldErrors = apiError.fieldErrors
+                )
+            }
+        }
     }
 
-    suspend fun updateBook(
-        id: Int,
-        payload: Map<String, Any?>
-    ): BookModel {
-        val response = api.put(
-            "${ApiConstants.BOOKS}/$id",
-            payload
-        )
+    fun register(
+        name: String,
+        email: String,
+        password: String,
+        passwordConfirmation: String,
+        onSuccess: ((UserModel) -> Unit)? = null
+    ) {
+        viewModelScope.launch {
+            _state.value = _state.value.copy(
+                loading = true,
+                error = null,
+                fieldErrors = emptyMap()
+            )
 
-        val body = response.body()?.asJsonObject
-            ?: throw IllegalStateException("Respons update buku kosong.")
+            try {
+                val user = authRepository.register(
+                    name = name,
+                    email = email,
+                    password = password,
+                    passwordConfirmation = passwordConfirmation
+                )
 
-        return BookModel.fromJson(
-            body.getAsJsonObject("data")
-        )
+                _state.value = _state.value.copy(
+                    user = user,
+                    loading = false,
+                    error = null,
+                    fieldErrors = emptyMap()
+                )
+
+                onSuccess?.invoke(user)
+            } catch (error: Throwable) {
+                val apiError = ApiException.from(error)
+
+                _state.value = _state.value.copy(
+                    loading = false,
+                    error = apiError.message,
+                    fieldErrors = apiError.fieldErrors
+                )
+            }
+        }
     }
 
-    suspend fun deleteBook(id: Int) {
-        api.delete("${ApiConstants.BOOKS}/$id")
+    fun logout(
+        onComplete: (() -> Unit)? = null
+    ) {
+        viewModelScope.launch {
+            _state.value = _state.value.copy(
+                loading = true,
+                error = null
+            )
+
+            try {
+                authRepository.logout()
+            } catch (error: Throwable) {
+                // Tetap hapus sesi lokal jika logout server gagal
+            }
+
+            _state.value = AuthState()
+
+            onComplete?.invoke()
+        }
     }
 }
