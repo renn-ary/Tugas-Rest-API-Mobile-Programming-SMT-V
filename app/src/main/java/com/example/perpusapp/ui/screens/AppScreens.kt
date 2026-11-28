@@ -34,6 +34,7 @@ import androidx.navigation.compose.composable
 import com.example.perpusapp.core.routes.AppRoutes
 import com.example.perpusapp.viewmodels.AuthViewModel
 import com.example.perpusapp.viewmodels.BookViewModel
+import com.example.perpusapp.ui.books.BooksScreen
 
 @Composable
 fun AppNavHost(
@@ -92,21 +93,6 @@ fun AppNavHost(
                 onSuccess = {
                     navController.navigate(AppRoutes.BOOKS) {
                         popUpTo(AppRoutes.REGISTER) {
-                            inclusive = true
-                        }
-                    }
-                }
-            )
-        }
-
-        composable(AppRoutes.BOOKS) {
-            BooksScreen(
-                authViewModel = authViewModel,
-                bookViewModel = bookViewModel,
-                onLogout = {
-                    bookViewModel.reset()
-                    navController.navigate(AppRoutes.LOGIN) {
-                        popUpTo(AppRoutes.BOOKS) {
                             inclusive = true
                         }
                     }

@@ -48,6 +48,7 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.core.ktx)
 
+implementation("androidx.navigation:navigation-compose:2.9.0")
 
 implementation("com.squareup.retrofit2:retrofit:2.11.0")
 implementation("com.squareup.retrofit2:converter-gson:2.11.0")
@@ -59,6 +60,7 @@ implementation("androidx.preference:preference-ktx:1.2.1")
 
 implementation("androidx.navigation:navigation-compose:2.8.5")
 
+implementation("androidx.compose.material:material-icons-extended")
 
     // Lifecycle dan ViewModel
     implementation(libs.androidx.lifecycle.runtime.ktx)
